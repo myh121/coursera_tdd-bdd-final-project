@@ -30,23 +30,21 @@ HTTP_200_OK = 200
 HTTP_201_CREATED = 201
 HTTP_204_NO_CONTENT = 204
 
+from behave import given
+from service.models import Product, Category
+from decimal import Decimal
+
 @given('the following products')
 def step_impl(context):
     """ Delete all Products and load new ones """
-    #
-    # List all of the products and delete them one by one
-    #
-    rest_endpoint = f"{context.base_url}/products"
-    context.resp = requests.get(rest_endpoint)
-    assert(context.resp.status_code == HTTP_200_OK)
-    for product in context.resp.json():
-        context.resp = requests.delete(f"{rest_endpoint}/{product['id']}")
-        assert(context.resp.status_code == HTTP_204_NO_CONTENT)
+    Product.query.delete()  # clean database
 
-    #
-    # load the database with new products
-    #
     for row in context.table:
-        #
-        # ADD YOUR CODE HERE TO CREATE PRODUCTS VIA THE REST API
-        #
+        product = Product(
+            name=row['name'],
+            description=row['description'],
+            price=Decimal(row['price']),
+            available=row['available'].lower() in ['true', 'yes', '1'],
+            category=getattr(Category, row['category'].upper())
+        )
+        product.create()

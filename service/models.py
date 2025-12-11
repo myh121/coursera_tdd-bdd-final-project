@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+from flask import abort
+from service.common import status
 """
 Models for Product Demo Service
 
@@ -247,3 +249,46 @@ class Product(db.Model):
         """
         logger.info("Processing category query for %s ...", category.name)
         return cls.query.filter(cls.category == category)
+
+
+    def deserialize(self, data, partial=False):
+        """
+        Deserializes a Product from a dictionary
+
+        Args:
+            data (dict): A dictionary containing the resource data
+            partial (bool): If True, only update fields that are present in data
+        """
+        try:
+            if "name" in data:
+                self.name = data["name"]
+            elif not partial:
+                raise KeyError("name")
+
+            if "description" in data:
+                self.description = data["description"]
+            elif not partial:
+                raise KeyError("description")
+
+            if "price" in data:
+                self.price = Decimal(data["price"])
+            elif not partial:
+                raise KeyError("price")
+
+            if "available" in data:
+                self.available = data["available"]
+            elif not partial:
+                raise KeyError("available")
+
+            if "category" in data:
+                category_name = data["category"]
+                self.category = getattr(Category, category_name.upper(), Category.UNKNOWN)
+            elif not partial:
+                raise KeyError("category")
+
+        except KeyError as error:
+            abort(status.HTTP_400_BAD_REQUEST, f"Missing required attribute: {error.args[0]}")
+        except TypeError as error:
+            abort(status.HTTP_400_BAD_REQUEST, f"Invalid type in data: {str(error)}")
+
+        return self

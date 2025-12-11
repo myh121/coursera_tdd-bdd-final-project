@@ -178,3 +178,80 @@ class TestProductRoutes(TestCase):
         data = response.get_json()
         # logging.debug("data = %s", data)
         return len(data)
+
+
+    def test_get_product(self):
+        """It should Get a single Product"""
+        product = self._create_products(1)[0]
+        resp = self.client.get(f"{BASE_URL}/{product.id}")
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        data = resp.get_json()
+        self.assertEqual(data["name"], product.name)
+
+    def test_get_product_not_found(self):
+        """It should return 404 if Product not found"""
+        resp = self.client.get(f"{BASE_URL}/0")
+        self.assertEqual(resp.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_update_product(self):
+        """It should Update an existing Product"""
+        product = self._create_products(1)[0]
+        new_data = {"name": "Updated Hat", "description": "New description"}
+        resp = self.client.put(f"{BASE_URL}/{product.id}", json=new_data)
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        updated = resp.get_json()
+        self.assertEqual(updated["name"], "Updated Hat")
+        self.assertEqual(updated["description"], "New description")
+
+    def test_delete_product(self):
+        """It should Delete a Product"""
+        product = self._create_products(1)[0]
+        resp = self.client.delete(f"{BASE_URL}/{product.id}")
+        self.assertEqual(resp.status_code, status.HTTP_204_NO_CONTENT)
+        # Check it was really deleted
+        resp = self.client.get(f"{BASE_URL}/{product.id}")
+        self.assertEqual(resp.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_list_all_products(self):
+        """It should List all Products"""
+        self._create_products(5)
+        resp = self.client.get(BASE_URL)
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        data = resp.get_json()
+        self.assertEqual(len(data), 5)
+
+    def test_list_products_by_name(self):
+        """It should List Products by Name"""
+        products = self._create_products(10)
+        name = products[0].name
+        count = len([p for p in products if p.name == name])
+        resp = self.client.get(BASE_URL, query_string=f"name={name}")
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        data = resp.get_json()
+        self.assertEqual(len(data), count)
+        for p in data:
+            self.assertEqual(p["name"], name)
+
+    def test_list_products_by_category(self):
+        """It should List Products by Category"""
+        products = self._create_products(10)
+        category = products[0].category.name
+        count = len([p for p in products if p.category.name == category])
+        resp = self.client.get(BASE_URL, query_string=f"category={category}")
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        data = resp.get_json()
+        self.assertEqual(len(data), count)
+        for p in data:
+            self.assertEqual(p["category"], category)
+
+    def test_list_products_by_availability(self):
+        """It should List Products by Availability"""
+        products = self._create_products(10)
+        available = products[0].available
+        count = len([p for p in products if p.available == available])
+        resp = self.client.get(BASE_URL, query_string=f"available={str(available).lower()}")
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        data = resp.get_json()
+        self.assertEqual(len(data), count)
+        for p in data:
+            self.assertEqual(p["available"], available)
